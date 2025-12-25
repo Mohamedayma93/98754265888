@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character and Word Counter</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin-bottom: 50px;
+            background-color: #fff; /* Ensure white background in fullscreen */
+        }
+        
+        /* Shared styles for top buttons/select */
+        #language-select, #fullscreen-toggle {
+            position: absolute;
+            top: 10px;
+            padding: 8px 12px;
+            cursor: pointer;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 100;
+        }
+
+        /* Additional style to make the select look more like a button */
+        #language-select {
+            appearance: none; /* Removes default arrow on some browsers for cleaner look */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            text-align: center;
+        }
+        /* Adding a specific background for options so they are readable */
+        #language-select option {
+            background-color: #fff;
+            color: #000;
+        }
+
+        #language-select:hover, #fullscreen-toggle:hover {
+            background-color: #0056b3;
+        }
+
+        /* Specific positioning will be handled by JS for RTL/LTR switching */
+        
+        .container {
+            text-align: center; 
+            margin-top: 60px; /* Increased margin to avoid overlapping buttons on small screens */
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+        }
+        input[type="text"], textarea {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+        button.action-btn {
+            cursor: pointer;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button.action-btn:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <!-- Updated Language Switcher to Select/Dropdown -->
+    <select id="language-select" onchange="changeLanguage()">
+        <option value="en" selected>English</option>
+        <option value="ar">العربية</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+        <option value="de">Deutsch</option>
+        <option value="ru">Русский</option>
+    </select>
+
+    <button id="fullscreen-toggle" onclick="toggleFullScreen()">Full Screen</button>
+    
+    <div class="container">
+        <h1 id="main-title">Character and Word Counter</h1>
+        
+        <!-- Main Text Input -->
+        <textarea id="inputText" placeholder="Enter text here" style="width: 100%; max-width: 400px; height: 120px; padding: 10px;"></textarea>
+        <br><br>
+
+        <!-- General Counter Section -->
+        <div class="section">
+            <label>
+                <input type="checkbox" id="ignoreSpaces"> <span id="label-ignore-spaces">Ignore spaces (for characters)</span>
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="ignoreDiacritics"> <span id="label-ignore-diacritics">Ignore diacritics (for characters)</span>
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="ignoreSpecialChars"> <span id="label-ignore-specials">Ignore special characters (for characters)</span>
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="lettersOnly"> <span id="label-letters-only">Count letters only (for characters)</span>
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="countWords"> <span id="label-count-words">Count words</span>
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="countLines"> <span id="label-count-lines">Count lines</span>
+            </label>
+            <br><br>
+
+            <button id="count-button" class="action-btn" onclick="countCharacters()" style="padding: 10px 20px;">Count</button>
+            <br><br>
+            <p id="result" style="font-size: 18px; font-weight: bold;">Results: </p>
+        </div>
+
+        <!-- Specific Character Counter Section -->
+        <div class="section">
+            <h3 id="specific-title">Count Specific Character or Number</h3>
+            <input type="text" id="targetInput" placeholder="Char/Num" maxlength="5" style="width: 100px; padding: 8px; text-align: center;">
+            <br><br>
+            <button id="specific-btn" class="action-btn" onclick="countSpecificOccurrences()" style="padding: 8px 16px;">Count Occurrences</button>
+            <p id="specific-result" style="font-size: 18px; font-weight: bold; color: #333;"></p>
+        </div>
+
+    </div>
+
+    <script>
+        const translations = {
+            ar: {
+                title: "عد الأحرف والكلمات",
+                mainTitle: "عد الأحرف والكلمات",
+                placeholder: "أدخل النص هنا",
+                ignoreSpaces: "تجاهل المسافات (للأحرف)",
+                ignoreDiacritics: "تجاهل التشكيل (للأحرف)",
+                ignoreSpecialChars: "تجاهل العناصر الخاصة (للأحرف)",
+                lettersOnly: "عد الأحرف فقط (للأحرف)",
+                countWords: "حساب عدد الكلمات",
+                countLines: "حساب عدد الأسطر",
+                countButton: "عد",
+                resultsLabel: "النتائج:",
+                charResult: "عدد الأحرف:",
+                wordResult: "عدد الكلمات:",
+                lineResult: "عدد الأسطر:",
+                separator: "، ",
+                specificTitle: "حساب تكرار حرف أو رقم معين",
+                specificPlaceholder: "الحرف/الرقم",
+                specificBtn: "احسب التكرار",
+                specificResultLabel: "عدد التكرار:",
+                fullScreen: "ملء الشاشة",
+                exitFullScreen: "خروج من ملء الشاشة"
+            },
+            en: {
+                title: "Character and Word Counter",
+                mainTitle: "Character and Word Counter",
+                placeholder: "Enter text here",
+                ignoreSpaces: "Ignore spaces (for characters)",
+                ignoreDiacritics: "Ignore diacritics (for characters)",
+                ignoreSpecialChars: "Ignore special characters (for characters)",
+                lettersOnly: "Count letters only (for characters)",
+                countWords: "Count words",
+                countLines: "Count lines",
+                countButton: "Count",
+                resultsLabel: "Results:",
+                charResult: "Characters:",
+                wordResult: "Words:",
+                lineResult: "Lines:",
+                separator: ", ",
+                specificTitle: "Count Specific Character or Number",
+                specificPlaceholder: "Char/Num",
+                specificBtn: "Count Occurrences",
+                specificResultLabel: "Occurrences:",
+                fullScreen: "Full Screen",
+                exitFullScreen: "Exit Full Screen"
+            },
+            es: {
+                title: "Contador de Caracteres y Palabras",
+                mainTitle: "Contador de Caracteres y Palabras",
+                placeholder: "Introduce texto aquí",
+                ignoreSpaces: "Ignorar espacios (para caracteres)",
+                ignoreDiacritics: "Ignorar tildes (para caracteres)",
+                ignoreSpecialChars: "Ignorar caracteres especiales (para caracteres)",
+                lettersOnly: "Contar solo letras (para caracteres)",
+                countWords: "Contar palabras",
+                countLines: "Contar líneas",
+                countButton: "Contar",
+                resultsLabel: "Resultados:",
+                charResult: "Caracteres:",
+                wordResult: "Palabras:",
+                lineResult: "Líneas:",
+                separator: ", ",
+                specificTitle: "Contar carácter o número específico",
+                specificPlaceholder: "Car/Núm",
+                specificBtn: "Contar ocurrencias",
+                specificResultLabel: "Ocurrencias:",
+                fullScreen: "Pantalla completa",
+                exitFullScreen: "Salir de pantalla completa"
+            },
+            pt: {
+                title: "Contador de Caracteres e Palavras",
+                mainTitle: "Contador de Caracteres e Palavras",
+                placeholder: "Digite o texto aqui",
+                ignoreSpaces: "Ignorar espaços (para caracteres)",
+                ignoreDiacritics: "Ignorar acentos (para caracteres)",
+                ignoreSpecialChars: "Ignorar caracteres especiais (para caracteres)",
+                lettersOnly: "Contar apenas letras (para caracteres)",
+                countWords: "Contar palavras",
+                countLines: "Contar linhas",
+                countButton: "Contar",
+                resultsLabel: "Resultados:",
+                charResult: "Caracteres:",
+                wordResult: "Palavras:",
+                lineResult: "Linhas:",
+                separator: ", ",
+                specificTitle: "Contar caractere ou número específico",
+                specificPlaceholder: "Car/Núm",
+                specificBtn: "Contar ocorrências",
+                specificResultLabel: "Ocorrências:",
+                fullScreen: "Tela cheia",
+                exitFullScreen: "Sair da tela cheia"
+            },
+            de: {
+                title: "Zeichen- und Wortzähler",
+                mainTitle: "Zeichen- und Wortzähler",
+                placeholder: "Text hier eingeben",
+                ignoreSpaces: "Leerzeichen ignorieren (für Zeichen)",
+                ignoreDiacritics: "Diakritische Zeichen ignorieren (für Zeichen)",
+                ignoreSpecialChars: "Sonderzeichen ignorieren (für Zeichen)",
+                lettersOnly: "Nur Buchstaben zählen (für Zeichen)",
+                countWords: "Wörter zählen",
+                countLines: "Zeilen zählen",
+                countButton: "Zählen",
+                resultsLabel: "Ergebnisse:",
+                charResult: "Zeichen:",
+                wordResult: "Wörter:",
+                lineResult: "Zeilen:",
+                separator: ", ",
+                specificTitle: "Bestimmtes Zeichen oder Nummer zählen",
+                specificPlaceholder: "Zeichen/Nr",
+                specificBtn: "Vorkommen zählen",
+                specificResultLabel: "Vorkommen:",
+                fullScreen: "Vollbild",
+                exitFullScreen: "Vollbildmodus beenden"
+            },
+            ru: {
+                title: "Счетчик символов и слов",
+                mainTitle: "Счетчик символов и слов",
+                placeholder: "Введите текст здесь",
+                ignoreSpaces: "Игнорировать пробелы (для символов)",
+                ignoreDiacritics: "Игнорировать диакритические знаки (для символов)",
+                ignoreSpecialChars: "Игнорировать спецсимволы (для символов)",
+                lettersOnly: "Считать только буквы (для символов)",
+                countWords: "Считать слова",
+                countLines: "Считать строки",
+                countButton: "Считать",
+                resultsLabel: "Результаты:",
+                charResult: "Символов:",
+                wordResult: "Слов:",
+                lineResult: "Строк:",
+                separator: ", ",
+                specificTitle: "Считать определенный символ или цифру",
+                specificPlaceholder: "Симв/Цифр",
+                specificBtn: "Посчитать вхождения",
+                specificResultLabel: "Вхождений:",
+                fullScreen: "Полный экран",
+                exitFullScreen: "Выйти из полноэкранного режима"
+            }
+        };
+
+        // --- CHANGED: Set default language to English ---
+        let currentLanguage = 'en';
+
+        function changeLanguage() {
+            const selector = document.getElementById('language-select');
+            currentLanguage = selector.value;
+            updateUI();
+        }
+
+        // --- Full Screen Logic ---
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                // Try to enter full screen
+                document.documentElement.requestFullscreen().catch((err) => {
+                    alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+            } else {
+                // Exit full screen
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Listen for fullscreen changes to update the button text automatically (e.g. if user presses ESC)
+        document.addEventListener("fullscreenchange", () => {
+            updateFullScreenButtonText();
+        });
+
+        function updateFullScreenButtonText() {
+            const lang = translations[currentLanguage];
+            const fsBtn = document.getElementById('fullscreen-toggle');
+            
+            if (document.fullscreenElement) {
+                fsBtn.textContent = lang.exitFullScreen;
+            } else {
+                fsBtn.textContent = lang.fullScreen;
+            }
+        }
+
+        function updateUI() {
+            const lang = translations[currentLanguage];
+            document.documentElement.lang = currentLanguage;
+            // 'ar' is RTL, everything else is LTR
+            document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+
+            // Sync the select box value (in case page loaded or changed programmatically)
+            document.getElementById('language-select').value = currentLanguage;
+
+            // General Text
+            document.title = lang.title;
+            document.getElementById('main-title').textContent = lang.mainTitle;
+            document.getElementById('inputText').placeholder = lang.placeholder;
+            document.getElementById('label-ignore-spaces').textContent = lang.ignoreSpaces;
+            document.getElementById('label-ignore-diacritics').textContent = lang.ignoreDiacritics;
+            document.getElementById('label-ignore-specials').textContent = lang.ignoreSpecialChars;
+            document.getElementById('label-letters-only').textContent = lang.lettersOnly;
+            document.getElementById('label-count-words').textContent = lang.countWords;
+            document.getElementById('label-count-lines').textContent = lang.countLines;
+            document.getElementById('count-button').textContent = lang.countButton;
+            document.getElementById('result').textContent = lang.resultsLabel;
+            
+            // Specific Counter Text
+            document.getElementById('specific-title').textContent = lang.specificTitle;
+            document.getElementById('targetInput').placeholder = lang.specificPlaceholder;
+            document.getElementById('specific-btn').textContent = lang.specificBtn;
+            document.getElementById('specific-result').textContent = "";
+
+            // Update Fullscreen Button Text based on current state
+            updateFullScreenButtonText();
+
+            // Handle Positioning of buttons based on Language (RTL/LTR)
+            const langSelect = document.getElementById('language-select');
+            const fsBtn = document.getElementById('fullscreen-toggle');
+
+            if (currentLanguage === 'ar') {
+                // RTL: Language select on Left, Fullscreen on Right
+                langSelect.style.left = '10px';
+                langSelect.style.right = 'auto';
+                
+                fsBtn.style.right = '10px';
+                fsBtn.style.left = 'auto';
+            } else {
+                // LTR: Language select on Right, Fullscreen on Left
+                langSelect.style.right = '10px';
+                langSelect.style.left = 'auto';
+
+                fsBtn.style.left = '10px';
+                fsBtn.style.right = 'auto';
+            }
+        }
+
+        function countCharacters() {
+            const lang = translations[currentLanguage];
+            const originalInputText = document.getElementById('inputText').value;
+            let processedTextForCharCount = originalInputText;
+
+            let characterCount = 0;
+            let wordCount = 0;
+            let lineCount = 0;
+
+            // --- Word Counting ---
+            if (document.getElementById('countWords').checked) {
+                if (originalInputText.trim() === "") {
+                    wordCount = 0;
+                } else {
+                    const words = originalInputText.trim().split(/\s+/).filter(word => word.length > 0);
+                    wordCount = words.length;
+                }
+            }
+
+            // --- Line Counting ---
+            if (document.getElementById('countLines').checked) {
+                if (originalInputText === "") {
+                    lineCount = 0;
+                } else {
+                    lineCount = originalInputText.split('\n').length;
+                }
+            }
+
+            // --- Character Counting Filters ---
+            if (document.getElementById('ignoreSpaces').checked) {
+                processedTextForCharCount = processedTextForCharCount.replace(/\s/g, '');
+            }
+            if (document.getElementById('ignoreDiacritics').checked) {
+                processedTextForCharCount = processedTextForCharCount.replace(/[\u064B-\u065F]/g, '');
+            }
+            if (document.getElementById('ignoreSpecialChars').checked) {
+                processedTextForCharCount = processedTextForCharCount.replace(/[!\"#$%&'()*+,\-.\/:;<=>?@[\\\]^_`{|}~]/g, '');
+            }
+            if (document.getElementById('lettersOnly').checked) {
+                // Includes English, Arabic, Spanish/Portuguese/German accents, and Russian Cyrillic
+                processedTextForCharCount = processedTextForCharCount.replace(/[^a-zA-Z\u0621-\u064A\u00C0-\u00FF\u0400-\u04FF]/g, '');
+            }
+
+            characterCount = processedTextForCharCount.length;
+
+            // --- Constructing the result string ---
+            let resultParts = [];
+            
+            resultParts.push(`${lang.charResult} ${characterCount}`);
+
+            if (document.getElementById('countWords').checked) {
+                resultParts.push(`${lang.wordResult} ${wordCount}`);
+            }
+            if (document.getElementById('countLines').checked) {
+                resultParts.push(`${lang.lineResult} ${lineCount}`);
+            }
+            
+            document.getElementById('result').innerText = resultParts.join(lang.separator);
+        }
+
+        function countSpecificOccurrences() {
+            const lang = translations[currentLanguage];
+            const mainText = document.getElementById('inputText').value;
+            const target = document.getElementById('targetInput').value;
+
+            if (target === "") {
+                document.getElementById('specific-result').innerText = "";
+                return;
+            }
+
+            const count = mainText.split(target).length - 1;
+            document.getElementById('specific-result').innerText = `${lang.specificResultLabel} ${count}`;
+        }
+        
+        // Initial UI setup on page load
+        document.addEventListener('DOMContentLoaded', updateUI);
+    </script>
+</body>
+</html>
